@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A call carrying ether to the deployed leanXMSS verifier predeploy always reverts with empty output",
+  "claim": "Over pinned EthLib@e01e5968, EthLib.Execution.Blocks.PqRegistrationPredeploys.leanxmssVerifier_value_reverts (self_defs = 0, standard axioms only). For any fork at or after shapella, any message whose code is the deployed LEANXMSS_VERIFIER_CODE, with txEnv.pure = false, message.value != 0 and at least 20 gas, the deployed interpreter's own frame runner satisfies: runFrame (step fork) (step_decreases fork) bound runChild (startFrame message state substate meter) = .ok after with after.running = false, after.error = some EvmError.revert and after.output.size = 0. The proof is a seven-instruction refinement of the real 908 bytes against the pinned Evm.step semantics: byte 0 is CALLVALUE (0x34), bytes 1-3 are PUSH2 0x0388, byte 4 is JUMPI (0x57), and bytes 904-907 are JUMPDEST, PUSH0, PUSH0, REVERT (0x5b 0x5f 0x5f 0xfd), with isValidJumpDest (validJumpDestinations LEANXMSS_VERIFIER_CODE) 904 = true checked by the kernel on the deployed byte array, so a nonzero call value takes the frame to an empty revert whatever the calldata holds. Top-level entry: EthLib.Execution.Evm.Call.MessageCall.processMessageWith is the EL's message-call entry, which builds exactly this startFrame message state substate meter and runs it with runFrame (step fork) (step_decreases fork); the predeploy's code reaches an account through EthLib.Execution.Blocks.PqRegistrationPredeploys.installAll, which installs LEANXMSS_VERIFIER_CODE at LEANXMSS_VERIFIER_ADDRESS per EIP-8483. Normative citation: the deployed array is the sys-asm leanXMSS runtime at ethereum/sys-asm 38c6ece09e771256d8b7d6bef545c100f5d2a792 bytecode/lean-xmss/leanxmss.hex, which the pinned file's own docstring names as its source; the Yellow Paper Appendix H.2 and Section 9.4.4 fix the REVERT semantics (frame halts, output is the given memory range, state change is undone) that the conclusion asserts.",
+  "novelty": "Searched 2026-12-23 across the whole research tree by identifier (LEANXMSS_VERIFIER_CODE, leanxmss, runFrame, startFrame, step_decreases, isValidJumpDest, validJumpDestinations, CALLVALUE, JUMPI, REVERT, selector) and in plain words (bytecode, opcode, predeploy, deployed code, verifier contract, calldata, call value). Not one accepted or queued filing states anything about the bytes of a deployed contract or about EVM instruction stepping: every EVM-level result in the corpus is about the interpreter's definitions in general, never about the code that EIP-8483 actually installs. The pinned proof tree has no theorem whose statement mentions LEANXMSS_VERIFIER_CODE at all.",
+  "prior_art": [
+    {
+      "reference": "EthLib@e01e5968 EthLib/Execution/Blocks/PqRegistrationPredeploys.lean: LEANXMSS_VERIFIER_CODE",
+      "relationship": "The deployed 908-byte runtime array this development reasons about. Its docstring claims only that the contract 'answers verify(bytes,bytes,bytes) with the word 1 for a valid signature, else 0 or a revert', with nothing about a call that carries ether; this development is the first machine-checked statement about any execution of those bytes, and makes the value-carrying case exact."
+    },
+    {
+      "reference": "EthLib@e01e5968 EthLib/Execution/Proofs/Evm/Interpreter.lean: runFrame_of_step_eq_next, runFrame_of_running_eq_false",
+      "relationship": "The pinned chaining lemmas for the frame runner, used here to advance the real frame one deployed instruction at a time. They say nothing about which instructions any deployed code holds; this development supplies that side for the verifier predeploy."
+    },
+    {
+      "reference": "EthLib@e01e5968 EthLib/Execution/Proofs/Evm/Step.lean: popWord_of_cons",
+      "relationship": "The pinned stack-pop characterization, used to reduce JUMPI and REVERT on the concrete stacks this path produces."
+    }
+  ],
+  "research_direction": "EVM bytecode refinement: proving what the contracts that EIP-8483 actually deploys do, against the pinned interpreter semantics, instruction by instruction.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read the pinned PqRegistrationPredeploys file, decoded the first instructions and the tail of LEANXMSS_VERIFIER_CODE by hand against the opcode table, checked with the kernel that the deployed array's jump-destination set admits 0x0388, and then proved each instruction on that path from the pinned step semantics."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-leanxmss-verifier-value-reverts.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, ethlibLint). #print axioms leanxmssVerifier_value_reverts gives [propext, Classical.choice, Quot.sound] only, no sorryAx. Statement constants (getUsedConstants, 48) are all deployed EthLib or stdlib names (LEANXMSS_VERIFIER_CODE, Message.code, Message.value, TransactionEnvironment.pure, startFrame, runFrame, step, step_decreases, MessageRunner, FrameGasMeter.gasLeft, GasMeter.gasHeld, Evm.running, Evm.error, Evm.output, EvmError.revert), no self-defined helper and no mechanical _proof_1/match_N/eq_N name. Triviality probed on the statement as given and after unfolding runFrame, startFrame and step one and two levels: grind, simp_all and decide all fail on every form."
+  },
+  "limitations": "It covers the value-carrying path only: the calldata-length and selector guards at bytes 5-16 and the verification body itself are untouched, so this says nothing about what a correctly formed verify(bytes,bytes,bytes) call returns. The gas bound 20 is the exact cost of the seven instructions on this path (2 + 3 + 10 + 1 + 2 + 2), so a frame given less gas runs out instead, which the statement does not describe. It is stated for the frame runner, not for the surrounding transaction, so the state revert that Section 9.4.4 also requires is the caller's business and is left to processMessageWith's own rollback.",
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code"
+    },
+    "contributions": "Decoded the deployed verifier's prologue and tail by hand, proved each of the seven instructions from the pinned step semantics, and chained them with the pinned frame-runner lemmas into the empty-revert guarantee."
+  },
+  "dependencies": []
+}
