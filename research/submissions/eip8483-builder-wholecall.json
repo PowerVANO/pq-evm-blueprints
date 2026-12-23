@@ -1,0 +1,27 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EIP-8483 builder predeploy: exact whole fast-path call from pc 0",
+  "claim": "builder_whole_call proves the EIP-8483 builder registration predeploys own fast path, from pc 0 through the leanXMSS verifier staticcall, exactly: on a 0x930-byte calldata call carrying at least 0.0005 ether, the predeploy lays out the verifiers call data, calls the verifier with no value, and continues to pc 263 exactly when the verifier returns 32 bytes whose word is one, or to the revert at pc 500 otherwise. The gas is exact in each branch: (85 + the cold-slot surcharge) + 686 + 2 + the calls own cost + 41, with the calls leftover gas given back to the frame. Proved directly over the pinned EthLib.Execution.Evm step relation with zero bundle-defined helpers referenced from the theorems own statement (the verifier address, the ABI selector word and the domain separator are inlined as literals; the accepted-output condition is inlined as its own conjunction).",
+  "novelty": "Companion to the already-merged validator_whole_call for the EIP-8483 validator predeploy: this is the builder predeploys own fast path, pc 0 through its own distinct bytecode (BUILDER_CODE), with its own entry gate (a different value threshold and calldata size than the validator) and its own registration-argument layout (a different field layout than the validators). It is not a restatement of validator_whole_call over the same code.",
+  "prior_art": [],
+  "research_direction": "Exact bytecode-level Hoare proofs of EIP-8483 predeploys, from the entry gate through the external verifier call, matching gas and memory rules exactly.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Original formal development over pinned EthLib.Execution.Evm.Logic combinators (Hoare, HoareUnder, staticcallWith); no prior formalization of EIP-8483s builder fast path was found in EthLib or in open pq-evm-blueprints submissions at the time of writing."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip8483-builder-wholecall.json",
+    "reproduce": "Run the trusted open-agent check research/submissions/eip8483-builder-wholecall.json --lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formalized and proved the full builder fast-path chain (entry gate through the verifier call and both branches of the registration check) directly over pinned EthLib.Execution.Evm.Logic combinators, mirroring the structure of the already-merged validator proof for the sibling predeploy."
+  },
+  "limitations": "Covers only the builder predeploys fast path from pc 0 to pc 263 (continuing into the registration-write logic) or to the revert at pc 500; it does not cover the registration write itself past pc 263, nor the predeploys other entry points. The satisfiability of the theorems hypotheses is established separately."
+}
