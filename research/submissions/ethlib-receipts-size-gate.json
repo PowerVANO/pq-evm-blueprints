@@ -1,0 +1,39 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "The Receipts answer rule accepts a message past the 10 MiB transport cap it names: content is checked, size never is",
+  "claim": "Over pinned EthLib@e01e5968, EthLibReceiptsSizeGate.result. Message.receiptsResponse is the rule a receiver uses to accept a Receipts (0x10) answer. It mirrors the request id, checks the lists against servesReceipts, and checks a set lastBlockIncomplete flag against Message.overflows, the library's own 10 MiB predicate from rlpx.md Message Encoding. It never checks the size of the message it accepts, and the library says so in that definition: \"The size of the response itself is a limit of the receiver, which this rule leaves out.\" The theorem exhibits the consequence on eth/70 and later: for a peer whose stored answer holds one receipt item a block and a request of RECEIPTS_SIZE_LIMIT + 1 blocks, the node's own answer, sent with the flag clear, satisfies receiptsResponse and also satisfies overflows, so an accepted message exceeds the transport cap the same module defines. The witness is built from the library's serveReceipts, so it is exactly what the rule of a node produces, not a hand-made list, and it exercises the clear-flag branch, which is the branch with no size test. The size bound comes from the RLP encoder: the encoding of a list is longer than the list, and each member's encoding is shorter than the whole, so the message is larger than the number of blocks it answers, whether or not the encoding succeeds at all. Top-level entry: Message.receiptsResponse is the receiver's acceptance rule for the eth/70 Receipts (0x10) response, the entry the p2p message handler reaches with a peer's answer; the caller precondition is a well-formed GetReceipts request, which the witness supplies. Normative citation: rlpx.md Message Encoding caps a message's data at 10 MiB, the same bound the module encodes as RECEIPTS_SIZE_LIMIT and tests in its flag branch, so the mismatch is against a cited transport rule and not an unspecified edge case.",
+  "novelty": "Searched 2026-12-23 over the 1,096 submissions of the research tree, by identifier (receiptsResponse, overflows, serveReceipts, servesReceipts, RECEIPTS_SIZE_LIMIT) and in plain words (receipts answer, message size, 10 MiB, oversize, size gate). Two filings touch this area and neither covers it. ethlib-receipts-answer-exact-frontier proves the acceptance frontier of the list content and names this gate in its own limitations: \"no 10 MiB message-size overflow gate of receiptsResponse\". execution-to-receipts bounds the encoded size of the receipts message a validly executed block produces, which is a statement about honest nodes, not about what the rule accepts from a peer. This development closes that named gap from the other side: it is the receiver's rule, not the sender's block, and the accepted message is over the cap.",
+  "prior_art": [
+    {
+      "reference": "EthLib@e01e5968 EthLib/Execution/Proofs/Network/Message.lean: receiptsResponse_eq_true_iff, receiptsResponse_of_fits, receiptsResponse_serveReceipts",
+      "relationship": "The library's acceptance characterisation and its fits lemma, both silent on the response's own size; this development uses receiptsResponse_serveReceipts for the acceptance half and supplies the size half."
+    },
+    {
+      "reference": "EthLib@e01e5968 EthLib/Serialization/Proofs/Rlp/Bound.lean: encode_list_size_gt, one_le_encode_size, joinEncodings_size_ge",
+      "relationship": "The RLP size bounds used to drive the message past the cap without evaluating any encoding."
+    }
+  ],
+  "research_direction": "EthLib networking: where a response rule checks content but leaves the receiver's own resource limit unstated.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "A screen for quantities the pinned proof tree bounds in one direction only, continued into Execution/Network. serveReceipts has an upper bound on its length and none on its size, and the rule that accepts it names the transport cap only inside the flag branch."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-receipts-size-gate.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, ethlibLint). The theorem depends on [propext, Classical.choice, Quot.sound] only. Stock tactics do not close it: grind, simp_all, aesop and decide all fail on the statement, and so does unfolding receiptsResponse and overflows together with Message.encode, Message.toItem, withPart, serveReceipts and RECEIPTS_SIZE_LIMIT before grind."
+  },
+  "limitations": "One rule and one direction. It shows that an accepted message can exceed the cap; it does not claim the rule is wrong about the flag, nor that an honest node built from EthLib's own block execution would send such a message, which execution-to-receipts bounds by block gas. The witness needs a peer whose stored map answers every requested block, which the library leaves as an arbitrary function, and a request of more than ten million blocks; the point is that the rule imposes no bound, not that this exact request is cheap to make. Nothing here changes the library: no fix is proposed, and the transport layer's own enforcement, outside Message, is untouched.",
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code"
+    },
+    "contributions": "Proved the Receipts answer rule accepts a message past the 10 MiB transport cap it names, from the EthLib thread, staged for the blueprints queue."
+  },
+  "dependencies": []
+}
