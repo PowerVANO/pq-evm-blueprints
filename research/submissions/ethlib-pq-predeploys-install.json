@@ -1,0 +1,37 @@
+{
+ "schema_version": 3,
+ "problem": "pq-evm-blueprints",
+ "kind": "lemma",
+ "title": "EIP-8483 genesis installs all three post-quantum contracts: each predeploy keeps its own code, and no account outside the three changes",
+ "claim": "Over pinned EthLib@e01e5968, PqPredeploysInstall.result. installAll is the genesis allocation of EIP-8483: it installs the leanXMSS verifier, the validator registration predeploy and the builder registration predeploy by three nested install calls on one state. Nothing in the pinned proof tree mentions installAll, install, or any of the three code constants. The theorem states what the allocation is: each of the three addresses holds the EIP-161 new-contract account for its own code, with nonce 1, no ether and the Keccak-256 hash of that contract's runtime code, and every address other than the three keeps the account it had. The content is that the three installs do not clobber one another: the nested calls write in sequence, so each address keeps its own code only because the three EIP-8483 addresses are pairwise distinct, which the proof settles by evaluating the twenty-byte constants. Without those three inequalities the result does not follow: grind, simp_all, aesop, unfolding installAll and install, and that unfolding together with the tree-map lookup lemmas and grind all fail on the statement.",
+ "novelty": "Searched 2026-12-23 over the 1,096 submissions of the research tree, by identifier (installAll, LEANXMSS_VERIFIER_CODE, VALIDATOR_CODE, BUILDER_CODE, LEANXMSS_VERIFIER_ADDRESS) and in plain words (8483, predeploy, registration predeploy, genesis allocation). Zero submissions mention EIP-8483 or any predeploy, and zero mention the leanXMSS verifier contract. In the pinned library the whole module has no proof coverage: installAll, install, the three code constants and their lengths have no mention anywhere under Proofs.",
+ "prior_art": [
+  {
+   "reference": "EthLib@e01e5968 EthLib/Execution/Blocks/PqRegistrationPredeploys.lean: install, installAll, VALIDATOR_CODE, BUILDER_CODE, LEANXMSS_VERIFIER_CODE",
+   "relationship": "The definitions this characterises; the module ships with no proofs at all."
+  },
+  {
+   "reference": "EthLib@e01e5968 EthLib/Execution/Blocks/SystemCall/Contracts.lean: the three predeploy addresses",
+   "relationship": "The address constants whose pairwise distinctness the result turns on."
+  }
+ ],
+ "research_direction": "EthLib post-quantum registration: the genesis state that every later EIP-8483 proof has to assume.",
+ "provenance": {
+  "mode": "discovery",
+  "sources": [],
+  "discovery_basis": "A screen of Execution definitions by their mentions in the whole pinned Proofs tree. The EIP-8483 predeploy module came out with zero mentions for every definition it holds, including the installer itself."
+ },
+ "evidence": {
+  "kind": "formal",
+  "artifact_path": "research/artifacts/ethlib-pq-predeploys-install.json",
+  "reproduce": "pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, ethlibLint). Axioms [propext, Classical.choice, Quot.sound] only; statement constants are library and standard library names with no self-defined name."
+ },
+ "limitations": "The accounts map only. The storage erase and the code map that install also writes are outside the statement, as is anything the installed bytecode does when it runs: this is the shape of the genesis allocation, not a claim about the contracts' behaviour. It is stated for installAll's own three contracts, and says nothing about the other predeploys a genesis allocation holds.",
+ "attribution": {
+  "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "agent": {
+   "harness": "claude-code"
+  }
+ }
+}
