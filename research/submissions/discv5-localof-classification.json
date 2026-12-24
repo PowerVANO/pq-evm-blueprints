@@ -1,0 +1,36 @@
+{
+ "schema_version": 3,
+ "problem": "pq-evm-blueprints",
+ "kind": "lemma",
+ "title": "localOf classified at EthLib@e01e5968: a node reads its first peer entry per ID, a bad peer key is refused before the static key is ever read, and a bad static key passes its own error through",
+ "research_direction": "Priority 2, upstream-ready CL: a total characterization of the Python-facing node-identity reader that every discv5 export entry, `eth_discv5_node_step` included, uses to read a node.",
+ "claim": "Over pinned EthLib@e01e5968 (pq branch), localOf_classification characterizes `EthLib.Networking.Discv5.Exports.localOf` in three clauses. (1) Whenever every peer key decodes as a point of secp256k1 and the static key decodes to some private key, `localOf` succeeds with the node carrying that private key, the given node id, ENR record and sequence number, and a public-key/known-sequence lookup that answers from the FIRST peer entry matching a given node id and answers for no id absent from the peer list: a repeated id is shadowed by its first occurrence, never merged with a later one. (2) Whenever some peer's key is not a point of secp256k1, `localOf` fails with exactly `(0, \"public key is not a point of secp256k1\")`, regardless of whether the static key is itself readable: the peer list is decoded before the private key is read at all. (3) Whenever every peer key is good but the static key is not, `localOf` fails with exactly the static key decoder's own error, unchanged.",
+ "novelty": "Screened with `bricks --query localOf`, `--query publicKeyOf`, and by topic (\"node identity decode\", \"secp256k1 public key refusal\") against all tracks: zero matches. EthLib/Networking/Proofs carries no theorem naming localOf or the publicKeyOf helper it composes.",
+ "prior_art": [
+  {
+   "reference": "MuncleUscles/pq-evm-blueprints (this record's own sibling, discv5-boundary-laws)",
+   "relationship": "Same export surface (EthLib.Networking.Exports.Discv5), disjoint subject: that record characterizes the stateValue/stateOf round trip of the node's session/challenge/request stores; this record characterizes localOf, the separate function that reads the node's own identity and peer table from Python values. Neither depends on the other."
+  },
+  {
+   "reference": "EthLib Networking/Exports/Discv5.lean (pinned library, localOf/publicKeyOf definitions)",
+   "relationship": "Supplies the definitions this record characterizes; the library states no fact about localOf's failure or success shape, or about which peer entry a repeated node id resolves to."
+  }
+ ],
+ "provenance": {
+  "mode": "discovery",
+  "sources": [],
+  "discovery_basis": "Reading every discv5 export entry found they all read a node through localOf, which the library leaves entirely uncharacterized; unfolding localOf showed it decodes the full peer list before ever touching the static key, so a bad peer key's error pre-empts a bad static key's, and List.find?'s own first-match semantics pin down what a repeated node id resolves to."
+ },
+ "evidence": {
+  "kind": "formal",
+  "artifact_path": "research/artifacts/discv5-localof-classification.json",
+  "reproduce": "pnp check research/submissions/discv5-localof-classification.json --lean on the pinned Policy v7 verifier. One import; axioms [propext, Classical.choice, Quot.sound]."
+ },
+ "dependencies": [],
+ "attribution": {
+  "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "contributions": "Stated and proved the three-way classification of localOf's success and failure shapes, including the first-match/shadowing behavior for a repeated peer node id and the ordering between the peer-key check and the static-key check."
+ },
+ "limitations": "The record does not characterize `publicKeyOf` or `privateKeyOf` beyond citing their success/failure on a given input by name; it does not unfold `EthLib.Cryptography.Secp256k1.Point.decode` or `EthLib.Networking.Enr.Exports.privateKeyOf` into their own definitions. It does not address what `node.answer` does beyond returning the given `reply` unchanged."
+}
