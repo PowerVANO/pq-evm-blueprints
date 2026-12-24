@@ -1,0 +1,32 @@
+{
+ "schema_version": 3,
+ "problem": "pq-evm-blueprints",
+ "kind": "lemma",
+ "title": "The generic-transaction JSON reader tells a misspelled field from a null one, but not a null field from an absent one",
+ "research_direction": "Priority 2, upstream-ready CL: a reader-level classification of a documented tension, found by screening entry points per definition rather than per module.",
+ "claim": "Over pinned EthLib@e01e5968, three theorems classify `EthLib.Execution.Rpc.genericTransaction`, the JSON-RPC reader behind every call that takes a generic transaction. A key outside the schema is refused whatever its value, null included: `{\"gasLimit\": null}` is refused as an unknown field rather than read as a transaction naming no gas limit, so a client that misspells a field hears about it. A field of the schema whose value is null, in contrast, counts as absent -- a leniency the unknown-key check does not extend to misspellings -- so two requests that agree on every non-null field of the schema read to the same transaction, null or absent making no difference between them. And since every field of the schema is optional, an object with no field outside null, `{}` among them, is always accepted and reads as a transaction naming nothing at all.",
+ "novelty": "Screened on 2026-12-24 with `bricks --query genericTransaction` (relevance 0, unrelated), `--query outsideField` (zero matches), and by topic (\"generic transaction null field\", zero matches).",
+ "prior_art": [
+  {
+   "reference": "EthLib Execution/Proofs/Rpc/Call.lean (pinned library)",
+   "relationship": "Proves four other names of the same module (GenericTransaction.lean), which is why a per-module coverage count calls the module partially covered; the reader function genericTransaction itself is mentioned nowhere in the Proofs tree, which only a per-definition screen (not a per-module one) surfaces as the actual gap."
+  }
+ ],
+ "provenance": {
+  "mode": "discovery",
+  "sources": [],
+  "discovery_basis": "Found by screening coverage per definition rather than per module: GenericTransaction.lean looked partially covered by file-level count (four of its names proved about elsewhere), which hid that its central reader function itself had no Proofs-tree mention at all. The module's own docstring already admits the null/absent tension this record states precisely."
+ },
+ "evidence": {
+  "kind": "formal",
+  "artifact_path": "research/artifacts/generic-tx-reader-null-handling.json",
+  "reproduce": "pnp check research/submissions/generic-tx-reader-null-handling.json --lean on the pinned Policy v7 verifier. One import; axioms [propext, Classical.choice, Quot.sound]."
+ },
+ "dependencies": [],
+ "attribution": {
+  "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "contributions": "Stated and proved the three-way classification of genericTransaction's handling of unknown, null and absent fields from the raw reader definition, independently recompiled and leak-probed against the pinned checkout before filing."
+ },
+ "limitations": "The record does not characterize how genericTransaction decodes a present, non-null field's own value (that is each individual field's own codec, out of scope here); it addresses only the field-presence layer: unknown versus known, and null versus absent, within the schema."
+}
