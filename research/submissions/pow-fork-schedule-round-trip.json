@@ -1,0 +1,32 @@
+{
+ "schema_version": 3,
+ "problem": "pq-evm-blueprints",
+ "kind": "lemma",
+ "title": "The pre-Paris fork schedule round trip: chainForksOf's writer and chainOfForks's reader, classified",
+ "research_direction": "Priority 2, upstream-ready CL: a round-trip classification of two paired zero-coverage Python-facing export entries.",
+ "claim": "Over pinned EthLib@e01e5968, three theorems classify the fork-schedule round trip between `EthLib.Execution.Blocks.Exports.chainForksOf` (the writer `eth_pow_chain_forks` installs) and its reader `chainOfForks` (the form `eth_pow_validate_ommers` takes). The writer encodes any schedule at all; the reader is where the two documented conditions are enforced. Whenever every fork name resolves, the schedule is in timeline order, and its first fork starts at block 0, the reader gives back exactly the chain config the writer was handed, with its own activations unchanged. An out-of-order schedule is refused with exactly (0, \"the forks are not in the order of the timeline\"), and a schedule whose first fork is not at block 0 is refused with exactly (0, \"the first fork does not start at block 0\") -- in both cases though the writer accepted the schedule without complaint, so the order and starting-point checks belong to the reader alone.",
+ "novelty": "Screened on 2026-12-24 with `bricks --query chainOfForks`, `--query chainForksOf`, and by topic (\"fork schedule round trip\") against all tracks: zero matches. Not a variant of this thread's three siblings over the same module (pow-header-and-sealhash, ommer-export-agreement, difficulty-export-ceiling): this record is the only one of the four addressing chainForksOf/chainOfForks, the fork-schedule RLP round trip; headerOf/sealHashOf (header decode and seal hash), validateOmmersExport (the ommer check wrapper) and blockDifficultyOf (a distinct export) are each a separate function pair with no shared theorem content.",
+ "prior_art": [
+  {
+   "reference": "EthLib Execution/Exports/Pow.lean (pinned library, chainForksOf/chainOfForks definitions)",
+   "relationship": "Supplies the definitions this record classifies; the library states no fact about their round trip."
+  }
+ ],
+ "provenance": {
+  "mode": "discovery",
+  "sources": [],
+  "discovery_basis": "Found via the same zero-coverage pass over EthLib/Execution/Exports/Pow.lean that produced the headerOf/sealHashOf classification filed alongside it: chainForksOf and its reader chainOfForks were the module's other uncovered pair, read together because eth_pow_validate_ommers consumes chainOfForks's output in exactly the shape chainForksOf produces."
+ },
+ "evidence": {
+  "kind": "formal",
+  "artifact_path": "research/artifacts/pow-fork-schedule-round-trip.json",
+  "reproduce": "pnp check research/submissions/pow-fork-schedule-round-trip.json --lean on the pinned Policy v7 verifier. Three imports; axioms [propext, Classical.choice, Quot.sound]."
+ },
+ "dependencies": [],
+ "attribution": {
+  "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "contributions": "Stated and proved the three-way classification of the chainForksOf/chainOfForks round trip from the raw RLP-encoding definitions, independently recompiled and leak-probed against the pinned checkout before filing."
+ },
+ "limitations": "The record does not address validateOmmersExport, the consumer that reads this schedule, left for a later record; and it assumes every fork name resolves (hres), stating the resolution failure mode (an unknown fork name) as out of scope here since it belongs to the already-covered fork-name decode step."
+}
