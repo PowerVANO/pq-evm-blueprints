@@ -1,0 +1,36 @@
+{
+ "schema_version": 3,
+ "problem": "pq-evm-blueprints",
+ "kind": "lemma",
+ "title": "The pre-Paris header and seal-hash exports at EthLib@e01e5968, classified: headerOf's four ways to fail and sealHashOf's own addition to them",
+ "research_direction": "Priority 2, upstream-ready CL: a classification of two Python-facing export entries that carried no theorem of any kind.",
+ "claim": "Over pinned EthLib@e01e5968 (pq branch), headerOf_classification and sealHashOf_whole jointly classify `EthLib.Execution.Blocks.Exports.headerOf` and `.sealHashOf`, the RLP header reader and seal-hash export behind `eth_pow_seal_hash` and `eth_pow_check` (before Paris). `headerOf` fails for exactly one of four reasons: the fork-name bytes are not UTF-8, they name no fork, they name a fork later than Glamsterdam, or the header bytes fail to decode at the fork the name gives; whenever none of these holds, it gives exactly the header that decoding gives, at exactly the fork the name gives. `sealHashOf` adds no failure mode of its own beyond `headerOf`'s own four and a possible RLP-encoding fault on the header's seal-hash fields: whenever `headerOf` succeeds and that header's seal hash computes, `sealHashOf` gives exactly that hash, unchanged.",
+ "novelty": "Screened on 2026-12-24 with `bricks --query headerOf`, `--query sealHashOf`, and by topic (\"pre-Paris proof of work check\", \"seal hash eth_pow\") against all tracks: zero matches, and confirmed by grep that no file under EthLib/*/Proofs references either name. `checkOf`/`checkExport` in the same module collide in name only with an unrelated transaction-check entry (`eth_tx_check`, PR title confirms it); the proof-of-work `checkOf` itself is untouched by that or any other record. Not a variant of this thread's three siblings over the same module (pow-fork-schedule-round-trip, ommer-export-agreement, difficulty-export-ceiling): this record is the only one of the four addressing headerOf/sealHashOf, the RLP header decode and seal-hash computation; the other three address chainForksOf/chainOfForks (fork-schedule encoding), validateOmmersExport (the ommer check wrapper, which consumes this record's sibling's chainOfForks output as its own config premise, not this record's output), and blockDifficultyOf (a different export entirely, sharing only the module's fork-resolution machinery). No two of the four prove the same functions or cite each other's theorems as their own content.",
+ "prior_art": [
+  {
+   "reference": "EthLib Execution/Exports/Pow.lean (pinned library, headerOf/sealHashOf/checkOf definitions)",
+   "relationship": "Supplies the definitions this record classifies; the library states no fact about headerOf's or sealHashOf's failure or success shape."
+  },
+  {
+   "reference": "EthLib Execution/Proofs/Blocks/ProofOfWork.lean (pinned library, checkProofOfWork_eq_ok_iff and sibling theorems)",
+   "relationship": "Characterizes the pure proof-of-work check (checkProofOfWork/sealHash) at the Header level, not the export-marshaling layer (fork-name decode, RLP decode, byte-array wrapping) that headerOf and sealHashOf add on top of it; this record does not depend on or restate those theorems, since the marshaling layer is what carried no theorem of any kind."
+  }
+ ],
+ "provenance": {
+  "mode": "discovery",
+  "sources": [],
+  "discovery_basis": "A file-by-file pass over EthLib/Execution and EthLib/Engine comparing every source module against the Proofs tree (by mirrored path and by same basename anywhere in the tree) found Execution/Exports/Pow.lean among 27 modules with zero coverage either way; reading headerOf/sealHashOf/checkOf found they compose only plain, public definitions (forkUpTo, forkOfName, the RLP codec, toResult/rejectArgument), with no private helper blocking a record written from outside the module, unlike a sibling Engine/Exports/GetProof.lean candidate that was dropped for exactly that reason."
+ },
+ "evidence": {
+  "kind": "formal",
+  "artifact_path": "research/artifacts/pow-header-and-sealhash.json",
+  "reproduce": "pnp check research/submissions/pow-header-and-sealhash.json --lean on the pinned Policy v7 verifier. One import; axioms [propext, Classical.choice, Quot.sound]."
+ },
+ "dependencies": [],
+ "attribution": {
+  "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "contributions": "Stated and proved the four-way classification of headerOf's failure and success shape, and sealHashOf's own addition of exactly one more failure mode (the seal-hash RLP encoding) on top of it, from the raw definitions with no dependency on the library's own proof-of-work theorems."
+ },
+ "limitations": "The record classifies, rather than exhaustively characterizes as an iff, headerOf's and sealHashOf's failure shapes: it does not prove that no other failure mode exists beyond the four (resp. the one extra) named, only that each named premise does produce the stated outcome. It does not address `checkOf` (the proof-of-work boolean check) or `validateOmmersExport`/`chainForksOf`, two more zero-coverage entries of the same module left for a later record."
+}
