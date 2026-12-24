@@ -1,0 +1,36 @@
+{
+ "schema_version": 3,
+ "problem": "pq-evm-blueprints",
+ "kind": "lemma",
+ "title": "A discv5 node's state survives the Python boundary: the round trip through stateValue/stateOf keeps every session, challenge and request lookup, and drops no entry from any store",
+ "research_direction": "Priority 2, upstream-ready CL: order-law instances the library never supplied for the discv5 cache key types, used to prove the node's state round-trips through its Python-facing values.",
+ "claim": "Over pinned EthLib@e01e5968 (pq branch): a discv5 node's state survives its own Python-facing boundary. Whenever a node's session and challenge stores stay within the caps the state machine itself maintains (`MAX_SESSIONS`, `MAX_CHALLENGES`), `EthLib.Networking.Discv5.Exports.stateOf (stateValue state)` succeeds, and the state it rebuilds answers every session, challenge and request lookup exactly as `state` itself did, and holds exactly as many entries in each of the three stores: the round trip through the node's Python values drops no entry and confuses no lookup. This law was unreachable before this record, because the library states `compare` on `Endpoint` and `SessionCacheKey` only as bare `compareLex`/`compareOn` terms and never proves the order laws, gating every `Std.TreeMap` lookup/size lemma the round trip needs. This record unlocks it by supplying the four missing `Std.TransCmp`/`Std.LawfulEqCmp` instances directly from those `compareLex`/`compareOn` definitions (the same `inferInstanceAs` composition the library already uses for other order instances, e.g. `EthLib/Consensus/Proofs/ForkChoice/AttestationScores.lean:32` and `Store.lean:24`), together with the generic fact that a `Std.TreeMap` rebuilt from its own `toList` answers every lookup and holds as many entries as that list.",
+ "novelty": "Screened with `bricks --query stateOf`, `--query stateValue`, `--query Discv5` and by topic (\"discv5\", \"session cache\", \"node state round trip\") against all tracks: zero matches. EthLib/Networking/Proofs carries no theorem naming stateOf, stateValue, or the order-law instances for Endpoint/SessionCacheKey compare.",
+ "prior_art": [
+  {
+   "reference": "EthLib Networking/Exports/Discv5.lean (pinned library, stateOf/stateValue/NodeState definitions and the bare compareLex/compareOn Ord instances)",
+   "relationship": "Supplies the definitions and the unproved Ord instances this record characterizes and completes; the library states no order law for either compare function and no fact about the stateValue/stateOf round trip."
+  },
+  {
+   "reference": "EthLib's Gossip export round-trip theorem (pinned library, over Std.ExtTreeMap MessageId)",
+   "relationship": "A sibling fact of the same shape, not a duplicate: Std.ExtTreeMap carries extensionality and its key type already had the order laws proved, so that round trip is stated and proved directly on the map itself. Std.TreeMap has neither, which is exactly why this record's statement is at the level of individual lookups (getElem?) rather than map equality, and why the four TransCmp/LawfulEqCmp instances had to be proved first before any TreeMap lemma here could be used at all."
+  }
+ ],
+ "provenance": {
+  "mode": "discovery",
+  "sources": [],
+  "discovery_basis": "Reading the discv5 node-state export boundary (stateOf/stateValue) found every TreeMap lookup theorem needed to state a round-trip fact gated behind TransCmp/LawfulEqCmp instances the library leaves unproved for Endpoint and SessionCacheKey; supplying those four instances directly from the Ord definitions' own compareLex/compareOn structure unblocked the generic TreeMap round-trip lemmas, which then compose into the full node-state fact."
+ },
+ "evidence": {
+  "kind": "formal",
+  "artifact_path": "research/artifacts/discv5-boundary-laws.json",
+  "reproduce": "pnp check research/submissions/discv5-boundary-laws.json --lean on the pinned Policy v7 verifier. One import; axioms [propext, Classical.choice, Quot.sound]."
+ },
+ "dependencies": [],
+ "attribution": {
+  "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "contributions": "Supplied the four missing TransCmp/LawfulEqCmp instances for the discv5 cache key types, and composed them with the generic TreeMap round-trip facts into a full characterization of the node-state Python-value boundary."
+ },
+ "limitations": "The record assumes the caller already holds the two cap hypotheses (`state.sessions.size \u2264 MAX_SESSIONS`, `state.challenges.size \u2264 MAX_CHALLENGES`) that the state machine itself is responsible for maintaining; it does not independently prove the state machine always keeps them. It does not characterize `stateValue`/`stateOf` for a state that violates either cap."
+}
