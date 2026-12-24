@@ -1,0 +1,32 @@
+{
+ "schema_version": 3,
+ "problem": "pq-evm-blueprints",
+ "kind": "lemma",
+ "title": "A 63-digit storage-key request is read as a full slot, so the node's own answer echoes it wider than the client sent",
+ "research_direction": "Priority 2, upstream-ready CL: a request/answer width-asymmetry classification of a request-side reader found by a per-definition census of mentions in the proved Proofs tree.",
+ "claim": "Over pinned EthLib@e01e5968, two theorems classify `EthLib.Execution.Rpc.storageKey`, the reader of a `eth_getProof` request's own storage-key list, against the already-proved answer-side pair `answerKey`/`storageKeyJson`. A request key read with exactly 63 hex digits is classified `asBytes := true` by `storageKey`, so when the node later answers with that same key via `storageKeyJson`, it writes the key as a full 32-byte (64 hex digit) string -- wider than the 63 digits the client actually sent -- because `storageKey`'s own byte threshold (63 digits) is one short of `storageKeyJson`'s fixed byte width (64 digits). A request key read with fewer than 63 digits is classified `asBytes := false` instead, and the node's answer echoes it back as a plain quantity, at whatever width `Nat.toDigits` gives it, never padded to 32 bytes.",
+ "novelty": "Screened on 2026-12-24 with `bricks --query storageKey` (relevance 0, unrelated), `--query storageKeyJson` (relevance 0, unrelated), and by topic (\"storage key request echo width\", zero matches).",
+ "prior_art": [
+  {
+   "reference": "EthLib Execution/Proofs/Rpc/Proof.lean (pinned library)",
+   "relationship": "Already proves answerKey_storageKeyJson, the answer-side round trip for a key already built; this record is about storageKey, the REQUEST-side reader that builds a key from the client's own hex string, which has no Proofs-tree mention at all despite the module around it being otherwise well covered (14 of 15 of the module's own names are proved about elsewhere)."
+  }
+ ],
+ "provenance": {
+  "mode": "discovery",
+  "sources": [],
+  "discovery_basis": "Found via a per-definition census over the non-Proofs tree: tokenizing all 1,946 Proofs files' own identifiers and listing every definition in Execution/Rpc/Proof.lean absent from that set. storageKey was the module's only such gap; the module's own docstring on storageKey (\"a key of 63 or 64 digits comes back in the answer as 32 bytes\") already states the behavior this record proves precisely."
+ },
+ "evidence": {
+  "kind": "formal",
+  "artifact_path": "research/artifacts/storagekey-request-echo-width.json",
+  "reproduce": "pnp check research/submissions/storagekey-request-echo-width.json --lean on the pinned Policy v7 verifier. One import; axioms [propext, Classical.choice, Quot.sound]."
+ },
+ "dependencies": [],
+ "attribution": {
+  "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "contributions": "Stated and proved the request/answer width-asymmetry of storageKey from the raw reader and writer definitions, independently recompiled and leak-probed against the pinned checkout before filing."
+ },
+ "limitations": "The record addresses only the 63-versus-fewer-than-63-digit boundary that drives the asBytes classification; it does not characterize storageKey's rejection of a malformed or too-long (over 64 digit) key, which bytesMax32's own guard already handles and is out of scope here."
+}
