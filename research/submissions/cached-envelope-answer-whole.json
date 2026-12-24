@@ -1,0 +1,36 @@
+{
+ "schema_version": 3,
+ "problem": "pq-evm-blueprints",
+ "kind": "lemma",
+ "title": "The whole cached-envelope answer at EthLib@e01e5968: it fails only before Glamsterdam, with no cached envelope, or with one for another slot or block, and a JSON-encoding fault is the only failure mode the answer wrapper can add",
+ "research_direction": "Priority 2, upstream-ready CL: a total characterization of a Beacon API answer builder at its exported entry point.",
+ "claim": "Over pinned EthLib@e01e5968 (pq branch), cachedEnvelopeOf_whole and cachedEnvelopeResponse_whole jointly characterize `EthLib.Consensus.BeaconApi.cachedEnvelopeOf` and `EthLib.Consensus.BeaconApi.cachedEnvelopeResponse`. (1) `cachedEnvelopeOf` returns `.error envelopeNotFound` if and only if Glamsterdam has not activated, or the cache holds no envelope at all, or it holds one for a different slot or a different block root than requested; whenever Glamsterdam holds and the one cached envelope matches both the requested slot and block root, it succeeds with exactly that envelope, unchanged. (2) `cachedEnvelopeResponse` adds no failure mode beyond `cachedEnvelopeOf`'s own three and a possible JSON-encoding fault on the one cached envelope that answer would return: it fails exactly when `cachedEnvelopeOf` fails, or when `cachedEnvelopeOf` succeeds but the API's JSON writer fails on that result; whenever both steps succeed, the answer carries the fork's own consensus version together with that JSON document, unchanged by any other step.",
+ "novelty": "Screened on 2026-12-24 with `bricks --query cachedEnvelopeOf --track all`, `bricks --query cachedEnvelopeResponse --track all` and `bricks --query CachedEnvelope --track all`: zero matches on every Lean track, confirmed fresh immediately before this record was staged. EthLib/Consensus/Proofs/BeaconApi carries no theorem naming cachedEnvelopeOf, cachedEnvelopeResponse or CachedEnvelope.",
+ "prior_art": [
+  {
+   "reference": "MuncleUscles/pq-evm-blueprints#5575, #5601, #5603, #5604, #5717",
+   "relationship": "Same genre, disjoint subject: those cover the liveness, block-root, pool, block-attestations and headers endpoints of the Beacon API; this record is the cached-envelope endpoint introduced at Glamsterdam."
+  },
+  {
+   "reference": "EthLib Consensus/BeaconApi/Blocks.lean (pinned library, cachedEnvelopeOf/cachedEnvelopeResponse/versioned definitions)",
+   "relationship": "Supplies the definitions this record characterizes; the library states no fact about either function's failure or success shape. No generic totality lemma of the library applies here: `LawfulSszType (ExecutionPayloadEnvelope preset fork)` does not synthesize, so this record proves the JSON-encoding step's success/failure composition directly from the definition of `versioned`, rather than assuming it always succeeds."
+  }
+ ],
+ "provenance": {
+  "mode": "discovery",
+  "sources": [],
+  "discovery_basis": "The same answer-builder gap screen used for the headers, liveness, block-root, pool and block-attestations records (every `Response`-named endpoint builder in BeaconApi against every theorem name in Proofs/BeaconApi, then a verifier-side `bricks` query on the survivors), then reading `cachedEnvelopeOf` and `versioned` directly: the former is two plain decidable-equality checks inside a fork-gated option match, with no SSZ machinery at all, and the latter's JSON step was found to have no unconditional totality instance in this library for `ExecutionPayloadEnvelope`, so the record states the composition honestly rather than assuming totality."
+ },
+ "evidence": {
+  "kind": "formal",
+  "artifact_path": "research/artifacts/cached-envelope-answer-whole.json",
+  "reproduce": "pnp check research/submissions/cached-envelope-answer-whole.json --lean on the pinned Policy v7 verifier. One import; axioms [propext, Classical.choice, Quot.sound]."
+ },
+ "dependencies": [],
+ "attribution": {
+  "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+  "license": "CC0-1.0 OR MIT OR Apache-2.0",
+  "contributions": "Stated and proved the two-part characterization: cachedEnvelopeOf's exact failure/success condition from its raw definition, and cachedEnvelopeResponse's composed failure/success shape without assuming an unavailable JSON-totality instance."
+ },
+ "limitations": "The record does not characterize `apiJsonOr500`'s own failure condition on an `ExecutionPayloadEnvelope` value, since no `LawfulSszType` instance for that type is available in the pinned library to ground such a fact; it treats that step's success or failure as a hypothesis rather than deriving it. It does not address the `executionOptimistic` or `finalized` flags, which this endpoint's response type does not carry."
+}
