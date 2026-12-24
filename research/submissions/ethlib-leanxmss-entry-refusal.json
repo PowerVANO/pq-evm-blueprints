@@ -1,0 +1,43 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "The deployed leanXMSS verifier predeploy refuses every call that fails its entry gate",
+  "claim": "Over pinned EthLib@e01e5968, LeanxmssEntryRefusal.leanxmssVerifier_rejects_entry (self_defs = 0, standard axioms only). For any fork at or after shapella, any message whose code is the deployed LEANXMSS_VERIFIER_CODE with txEnv.pure = false, calldata.size < 2 ^ 256 and at least 71 gas, if message.value != 0 or message.calldata.size < 100 or bitwiseShr 224 (loadWord message.calldata 0 32) != 0xde8f50a1, then the pinned frame runner gives runFrame (step fork) (step_decreases fork) bound runChild (startFrame message state substate meter) = .ok after with after.running = false, after.error = some EvmError.revert and after.output.size = 0. This is a complete refusal classification of the predeploy's entry gate, proved as a 21-instruction refinement of the real 908 bytes against the pinned Evm.step semantics, over three paths that share a revert tail: CALLVALUE / PUSH2 0x0388 / JUMPI (bytes 0-4), CALLDATASIZE / PUSH1 0x64 / GT / PUSH2 0x0388 / JUMPI (bytes 5-12), and PUSH0 / CALLDATALOAD / PUSH1 0xE0 / SHR / PUSH4 0xde8f50a1 / XOR / PUSH2 0x0388 / JUMPI (bytes 13-27), each reaching JUMPDEST / PUSH0 / PUSH0 / REVERT at bytes 904-907, with isValidJumpDest (validJumpDestinations LEANXMSS_VERIFIER_CODE) 904 = true checked by the kernel on the deployed array. Top-level entry: EthLib.Execution.Evm.Call.MessageCall.processMessageWith is the EL's message-call entry, which builds exactly this startFrame message state substate meter and runs it with runFrame (step fork) (step_decreases fork); the code reaches an account through EthLib.Execution.Blocks.PqRegistrationPredeploys.installAll, which installs LEANXMSS_VERIFIER_CODE at LEANXMSS_VERIFIER_ADDRESS per EIP-8483. Normative citation: the deployed array is the sys-asm leanXMSS runtime at ethereum/sys-asm 38c6ece09e771256d8b7d6bef545c100f5d2a792 bytecode/lean-xmss/leanxmss.hex, which the pinned file's own docstring names as its source; the four-byte selector 0xde8f50a1 is the Solidity ABI function selector of verify(bytes,bytes,bytes), the entry point that docstring names; the Yellow Paper Appendix H.2 and Section 9.4.4 fix the REVERT semantics the conclusion asserts, and Appendix H.2 fixes CALLDATASIZE as ||I_d|| and CALLDATALOAD as I_d[mu_s[0] ... mu_s[0]+31] with zero padding past the end, which the proof uses through the pinned loadWord.",
+  "novelty": "Searched 2026-12-23 across the whole research tree by identifier (LEANXMSS_VERIFIER_CODE, leanxmss, runFrame, startFrame, step_decreases, isValidJumpDest, validJumpDestinations, loadWord, bitwiseShr, bitwiseXor, greaterThan, pushData) and in plain words (bytecode, opcode, predeploy, deployed code, verifier contract, calldata, call value, selector, function selector, entry gate). No accepted or queued filing states anything about the bytes of a deployed contract or about EVM instruction stepping; every EVM-level result in the corpus is about the interpreter's definitions in general, never about the code EIP-8483 installs. The pinned proof tree has no theorem whose statement mentions LEANXMSS_VERIFIER_CODE at all.",
+  "prior_art": [
+    {
+      "reference": "EthLib@e01e5968 EthLib/Execution/Blocks/PqRegistrationPredeploys.lean: LEANXMSS_VERIFIER_CODE, installAll",
+      "relationship": "The deployed 908-byte runtime array and the genesis installer. The docstring claims only that the contract 'answers verify(bytes,bytes,bytes) with the word 1 for a valid signature, else 0 or a revert'; it says nothing about which calls are refused before the body runs. This development is the first machine-checked statement about any execution of those bytes, and settles the refusal side of that docstring exactly."
+    },
+    {
+      "reference": "EthLib@e01e5968 EthLib/Execution/Proofs/Evm/Interpreter.lean: runFrame_of_step_eq_next, runFrame_of_running_eq_false",
+      "relationship": "The pinned chaining lemmas for the frame runner, used here to advance the real frame one deployed instruction at a time. They say nothing about which instructions any deployed code holds; this development supplies that side for the verifier predeploy."
+    },
+    {
+      "reference": "EthLib@e01e5968 EthLib/Execution/Proofs/Evm/Step.lean: popWord_of_cons",
+      "relationship": "The pinned stack-pop characterization, used to reduce JUMPI, GT, SHR, XOR and REVERT on the concrete stacks these paths produce."
+    }
+  ],
+  "research_direction": "EVM bytecode refinement: proving what the contracts EIP-8483 actually deploys do, against the pinned interpreter semantics, instruction by instruction.",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Read the pinned PqRegistrationPredeploys file, decoded the first 28 bytes and the tail of LEANXMSS_VERIFIER_CODE against the opcode table, checked with the kernel that the deployed array's jump-destination set admits 0x0388, then proved each instruction of the three entry-gate paths from the pinned step semantics and composed them."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-leanxmss-entry-refusal.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, ethlibLint). #print axioms leanxmssVerifier_rejects_entry gives [propext, Classical.choice, Quot.sound] only, no sorryAx. Statement constants (getUsedConstants, 57) are all deployed EthLib or stdlib names (LEANXMSS_VERIFIER_CODE, Message.code, Message.value, Message.calldata, TransactionEnvironment.pure, bitwiseShr, loadWord, startFrame, runFrame, step, step_decreases, MessageRunner, FrameGasMeter.gasLeft, GasMeter.gasHeld, Evm.running, Evm.error, Evm.output, EvmError.revert), no self-defined helper and no mechanical _proof_1/match_N/eq_N name. Triviality probed on the statement as given and after unfolding runFrame, startFrame, step, bitwiseShr and loadWord one and two levels: grind, simp_all and decide all fail on every form."
+  },
+  "limitations": "It classifies the entry gate, not the body: the digest construction, the keccak call, the base-2^b digit extraction, the digit-sum check and the WOTS climb are untouched, so this says nothing about what a well-formed verify(bytes,bytes,bytes) call returns, or about which signatures the contract accepts. The gas bound 71 is the exact cost of the longest refused path (2 + 3 + 10 + 2 + 3 + 3 + 3 + 10 + 2 + 3 + 3 + 3 + 3 + 3 + 3 + 10 + 1 + 2 + 2); a frame given less gas runs out instead, which the statement does not describe. The calldata.size < 2 ^ 256 side condition is what lets the proof read CALLDATASIZE's word back as the array's own length, as any real calldata satisfies. It is stated for the frame runner, so the state revert that Section 9.4.4 also requires is left to processMessageWith's own rollback.",
+  "attribution": {
+    "wallet": "0x9E1c7928e6f1714F29297f1daBEB1D48C46ed510",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "claude-code"
+    },
+    "contributions": "Decoded the deployed verifier's entry gate and revert tail, proved all 21 instructions of the three refusal paths from the pinned step semantics, and composed them with the pinned frame-runner lemmas into a complete refusal classification."
+  },
+  "dependencies": []
+}
